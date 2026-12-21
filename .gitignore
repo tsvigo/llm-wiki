@@ -1,0 +1,14 @@
+# Секреты и временные файлы
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+__pycache__/
+*.pyc
+.venv/
+*.log
+backups/
+.trash/
+.obsidian/workspace*.json
+.DS_Store
