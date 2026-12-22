@@ -12,3 +12,13 @@ backups/
 .trash/
 .obsidian/workspace*.json
 .DS_Store
+
+# Telegram: зависимости, состояние и загруженные оригиналы
+telegram/runtime/*
+!telegram/runtime/package.json
+!telegram/runtime/package-lock.json
+telegram/state/
+
+# Архивы проекта
+/LLM-Wiki.zip
+/LLM-Wiki-review-*.zip
