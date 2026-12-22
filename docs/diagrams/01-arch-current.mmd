@@ -1,0 +1,47 @@
+%% Фактическая архитектура LLM Wiki до перехода. 2026-12-22 (правка №5.2).
+%% Легенда: solid — существующие работающие компоненты;
+%% dashed — утверждённые, но ещё не реализованные; dotted — нерешённые вопросы.
+flowchart TB
+  classDef fact fill:#e8f4ff,stroke:#333,stroke-width:1px
+  classDef pending fill:#fff3e0,stroke:#e65100,stroke-width:1px,stroke-dasharray:6 4
+  classDef open fill:#f3e5f5,stroke:#6a1b9a,stroke-width:1px,stroke-dasharray:2 3
+
+  USER["Владелец: терминал / Telegram"]:::fact
+  NOTION["Notion: главная база,<br/>11 страниц, базы данных"]:::fact
+
+  subgraph OC["OpenCode V2 Cloud v2.6.3"]
+    SERVE["Сервер opencode serve<br/>127.0.0.1:49374"]:::fact
+    MCP["MCP: notion, playwright,<br/>rea, searxng"]:::fact
+    GUARD["Защитные плагины:<br/>command-guard, tmp-guard,<br/>git-reminder, ui-guard"]:::fact
+  end
+
+  subgraph TG["Telegram и распознавание речи"]
+    BOT["@grinev/opencode-telegram-bot<br/>0.31.0, PID 2585328"]:::fact
+    STT["Локальный Whisper<br/>127.0.0.1:18747"]:::fact
+  end
+
+  PROJ["/home/v/Documents/ChatGPT/LLM Wiki<br/>Git master, без remote"]:::fact
+  SYMLINK["Симлинк /home/v/projects/LLM Wiki<br/>указывает на проект"]:::fact
+
+  subgraph CX["Codex — утверждён к исключению, ещё не исключён"]
+    CPROC["app-server PID 295813"]:::fact
+    CTASK["3 задачи расписания ACTIVE:<br/>01:30, 02:00, вс 03:00<br/>фактически 0 запусков"]:::fact
+  end
+
+  EXT["Внешний диск /media/v/2TB-VNESHNIY<br/>ext4, 98% занято"]:::fact
+  HIST["Историческая копия Notion 21.12.2026<br/>РАЗОВАЯ команда python3 -c<br/>в сессии Codex — НЕ связана<br/>со штатным расписанием<br/>1 ZIP на внешнем диске"]:::fact
+  AUTOM["Автоматизации OpenCode<br/>НЕ созданы"]:::pending
+  TIMER["systemd-таймер резервирования<br/>НЕ создан"]:::pending
+  Q1["Автозапуск сервера OpenCode<br/>не подтверждён"]:::open
+
+  USER --> BOT --> SERVE
+  USER --> SERVE
+  SERVE --> MCP --> NOTION
+  SERVE --> PROJ
+  BOT --> STT
+  CPROC --> CTASK
+  SYMLINK --> PROJ
+  CTASK -. "заменяется" .-> AUTOM
+  HIST --> EXT
+  AUTOM -.-> TIMER
+  SERVE -.-> Q1

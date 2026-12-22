@@ -1,0 +1,50 @@
+%% Целевая архитектура после исключения Codex. НЕ действующая! 2026-12-22 (правка №5.2).
+%% Легенда: solid — уже реализованные компоненты;
+%% dashed — УТВЕРЖДЁННЫЕ, но ещё НЕ реализованные;
+%% dotted — нерешённые вопросы и ограничения.
+flowchart TB
+  classDef fact fill:#e8f4ff,stroke:#333,stroke-width:1px
+  classDef pending fill:#fff3e0,stroke:#e65100,stroke-width:1px,stroke-dasharray:6 4
+  classDef open fill:#f3e5f5,stroke:#6a1b9a,stroke-width:1px,stroke-dasharray:2 3
+
+  USER["Владелец"]:::fact
+  NOTION["Notion: главная база<br/>РЕАЛИЗОВАНО"]:::fact
+  SERVE["OpenCode V2 Cloud —<br/>единственный ИИ-исполнитель<br/>РЕАЛИЗОВАНО"]:::fact
+  MCP["MCP notion<br/>РЕАЛИЗОВАНО"]:::fact
+  BOT["Telegram-клиент<br/>РЕАЛИЗОВАНО"]:::fact
+  STT["Локальный Whisper<br/>РЕАЛИЗОВАНО"]:::fact
+  PROJ["Проект + симлинк<br/>/home/v/projects/LLM Wiki<br/>РЕАЛИЗОВАНО"]:::fact
+
+  subgraph NEW["УТВЕРЖДЕНО, НЕ РЕАЛИЗОВАНО"]
+    TIMER["systemd timer 01:30 Europe/Moscow<br/>системный, от пользователя v<br/>подэтапы №11.1–№11.6"]:::pending
+    CHECK["ExecStartPre: диск подключён,<br/>UUID 20ef338f-… совпадает,<br/>место ≥ 1 ГиБ"]:::pending
+    PAGESAFE["pagesafe 0.1.1, коммит b1119342<br/>клон GitHub + npm ci"]:::pending
+    INTEG["Интеграция Notion<br/>только чтение"]:::pending
+    A2["Замена задачи 02:00<br/>механизм не выбран"]:::pending
+    A3["Замена задачи вс 03:00<br/>механизм не выбран"]:::pending
+    MONTHLY["Ежемесячный официальный экспорт<br/>Notion вручную"]:::pending
+  end
+
+  EXT["Внешний диск: daily/weekly/monthly/yearly<br/>утверждено"]:::pending
+  HOMEDIR["Ежемесячные копии на /home<br/>утверждено"]:::pending
+  OFF["Codex: исключение по плану,<br/>НЕ выполнено (этап №12)"]:::pending
+
+  Q1["Механизм 02:00 и 03:00<br/>не утверждён"]:::open
+  Q3["Окончательные сроки хранения<br/>после замера объёмов"]:::open
+
+  USER --> SERVE
+  USER --> BOT --> SERVE
+  SERVE --> MCP --> NOTION
+  SERVE --> PROJ
+  BOT --> STT
+  TIMER --> CHECK --> PAGESAFE
+  INTEG --> PAGESAFE
+  NOTION ==>|"данные для копии"| PAGESAFE
+  PAGESAFE ==> EXT
+  EXT --> HOMEDIR
+  MONTHLY --> NOTION
+  MONTHLY --> EXT
+  TIMER -. "заменяет 01:30 (№11.5)" .-> OFF
+  A2 -. "механизм?" .-> Q1
+  A3 -. "механизм?" .-> Q1
+  EXT -.-> Q3
