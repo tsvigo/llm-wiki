@@ -22,3 +22,7 @@ telegram/state/
 # Архивы проекта
 /LLM-Wiki.zip
 /LLM-Wiki-review-*.zip
+
+# Изолированная установка pagesafe и временные данные установки
+/.tools/pagesafe/
+/.tmp/pagesafe/
