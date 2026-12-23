@@ -1,0 +1,15 @@
+[Unit]
+Description=LLM Wiki — таймер резервирования pagesafe, ежедневно 01:30 MSK
+
+[Timer]
+# Расписание Europe/Moscow (системный пояс: Europe/Moscow — локальное время).
+OnCalendar=*-*-* 01:30:00
+# Пропущенное при выключенном компьютере расписание выполняется после включения.
+# Одновременных повторных запусков не бывает: systemd запускает пропущенное
+# однократно, а скрипт берёт общую flock-блокировку (F29).
+Persistent=true
+AccuracySec=1min
+Unit=llm-wiki-backup.service
+
+[Install]
+WantedBy=timers.target

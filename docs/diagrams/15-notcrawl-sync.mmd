@@ -1,0 +1,49 @@
+flowchart TD
+    A["notcrawl sync --source api<br/>(фазы последовательны, не параллельно)"] --> B["Фаза 1: GET /users (сеть) → при 403 — предупреждение"]
+    B --> C["Фаза 2: POST /search pages (сеть, пагинация)"]
+    C --> D["Фаза 3: indexChildLinks (сеть)"]
+    D --> E["Фаза 4: цикл по страницам ПОСЛЕДОВАТЕЛЬНО"]
+
+    subgraph PAGE["Одна страница — цепочка ОТДЕЛЬНЫХ транзакций"]
+        direction TB
+        P1["сеть: сверка ревизий, решение FetchBlocks/FetchComments"] --> P2["🟢 ТРАНЗАКЦИЯ A: ClearSyncState(page_blocks)<br/>+ снятие маркеров комментариев + UpsertPage"]
+        P2 --> P3["сеть: walkBlocks — пагинация ≤100, рекурсия детей"]
+        P3 --> P4["🟢 ТРАНЗАКЦИЯ B на каждую пачку ≤100 и поддерево:<br/>UpsertBlock; ⚠ обрыв = частично записанные блоки"]
+        P4 --> P5["комментарии: UpsertComment поштучно (автокоммит)"]
+        P5 --> P6["следующая страница"]
+    end
+    E --> PAGE
+    P6 --> F["Фаза 5: collections — сеть + свои транзакции;<br/>⚠ неполная выборка ≤10000 строк → предупреждение"]
+    F --> H["Фаза 6: checkUnlocatedChildren (сеть, при !incomplete)<br/>→ recheckComments (сеть, ≤400/сутки) — api.go:136-143<br/>⚠ фактический порядок: recheckComments РАНЬШЕ<br/>finishPendingWalks"]
+    H --> G["Фаза 7: complete &= !partialBlocks (144);<br/>finishPendingWalks → 🟢 ТРАНЗАКЦИЯ C:<br/>retire блоков-сирот + SetSyncState(page_blocks, rev:)<br/>complete &= нет pendingWalks (148)"]
+    G --> I{"Фаза 8: complete?<br/>= !partialBlocks (144)<br/>&& нет pendingWalks (148)<br/>&& не incomplete (150)<br/>&& прогон НЕ пуст (153)<br/>&& есть страницы при базах (164)<br/>&& не было warnings по страницам"}
+
+    I -->|"complete=false"| J["предупреждения в отчёт<br/>(150-166: Keeping existing API pages /<br/>нулевой обход / базы без страниц)"]
+    I -->|"complete=true"| K["retirement: RetireSourcePagesNotSeen<br/>⚠ только при complete (171-174)"]
+
+    K --> L["🟢 ТРАНЗАКЦИЯ D (170-176):<br/>retire + SetSyncState(workspace, НОВОЕ time.Now())"]
+    J --> L2["🟢 ТРАНЗАКЦИЯ D БЕЗ retire:<br/>SetSyncState(workspace, НОВОЕ time.Now()) —<br/>⚠ отметка обновляется И при неполном результате (F69)"]
+    L --> M
+    L2 --> M
+    M["после фиксации: только чтение статистики<br/>CommentsPending/CommentsUnavailable (181-188) → exit 0"]
+
+    subgraph FAIL["Прерывание ошибкой — ЕДИНСТВЕННЫЙ случай сохранения прежней отметки"]
+        direction TB
+        N1["ошибка фаз 1-7 или writePageBatch → return с ошибкой,<br/>exit 1 ДО строки 176: sync_state(workspace) НЕ обновляется"]
+        N2["⚠ при этом УЖЕ записанные транзакции страниц сохранены<br/>(F63): частичное обновление + СТАРАЯ отметка workspace"]
+    end
+    E -.->|сбой| N1
+    F -.->|сбой| N1
+    N1 --> N3["⚠ прежняя отметка времени НЕ доказывает<br/>соответствия базы прежнему состоянию"]
+
+    subgraph CRIT["Критерии признания зеркала проверенным (все вместе)"]
+        direction TB
+        K1["1. exit 0"]
+        K2["2. warnings пусты"]
+        K3["3. sync_state(workspace) обновлён<br/>⚠ сам по себе НЕ достаточен: новая отметка ставится и при неполном"]
+        K4["4. integrity_check = ok"]
+        K5["5. ⭐ ОБЯЗАТЕЛЬНАЯ внешняя сверка списка ID и количества<br/>с контрольным перечнем (F32/D23)"]
+        K6["⚠ ни один формальный признак 1-4 в отдельности не доказывает полноту:<br/>интеграция, потерявшая доступ к части страниц, вернёт усечённый<br/>состав при complete=true → возможен retire невидимых (F69)"]
+    end
+    M --> CRIT
+    CRIT --> OUT["Зеркало проверено = признаки 1-4 ⭐ 5;<br/>в противном случае — не признавать проверенным"]

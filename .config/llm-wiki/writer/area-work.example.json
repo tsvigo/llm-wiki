@@ -1,0 +1,21 @@
+{
+ "area": "work",
+ "root_page": "<ID корневой страницы LLM Wiki>",
+ "sections": {
+  "sources": "<ID раздела Источники>",
+  "inbox": "<ID раздела Входящие>",
+  "journal": "<ID раздела Журнал>"
+ },
+ "allowed_extra_sections": [],
+ "protected_pages": [
+  "<ID корневой страницы>",
+  "<ID страницы правил>"
+ ],
+ "journal_db": ".config/llm-wiki/writer/data/work/operations.db",
+ "plans_dir": ".config/llm-wiki/writer/plans/work",
+ "token_file": "/home/v/.config/llm-wiki/writer.env",
+ "integration_id": "<ID бота интеграции LLM Wiki Writer>",
+ "mirror_allowed": true,
+ "no_overlap_confirmed": true,
+ "automation_mode": "semi-auto"
+}

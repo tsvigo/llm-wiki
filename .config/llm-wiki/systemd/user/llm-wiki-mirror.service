@@ -1,0 +1,15 @@
+[Unit]
+Description=LLM Wiki — обновление SQLite-зеркала Notcrawl (01:45 MSK)
+# Автоматизация LLM Wiki (задание №11.1–11.2). Установка — только по
+# отдельному разрешению владельца (§11).
+# Локальное уведомление об ошибке: журнал + wall (+ notify-send best effort).
+OnFailure=llm-wiki-notify@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+# Токен берётся из файла окружения; значение в журнал не попадает.
+EnvironmentFile=/home/v/.config/llm-wiki/notcrawl.env
+Environment=NOTCRAWL_NO_UPDATE_CHECK=1
+ExecStart="/home/v/Documents/ChatGPT/LLM Wiki/.config/llm-wiki/bin/llm-wiki-mirror.sh"
+TimeoutStartSec=45min

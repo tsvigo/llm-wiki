@@ -1,0 +1,18 @@
+[Unit]
+Description=LLM Wiki — llama-server (Qwen3.6-35B) по требованию автоматизаций
+# Задание №12.4, F105: экземпляр запускается только автоматизациями LLM Wiki
+# через контроллер llm-wiki-control.py (после проверки ресурсов) и
+# останавливается им же. Секция [Install] намеренно отсутствует: автозапуск
+# при загрузке Ubuntu не выполняется. Параметры ExecStart идентичны
+# проверенному сценарию владельца /home/v/bin/qwen-serve.sh (скрипт не
+# изменяется); остановка — штатный SIGTERM systemd без массовых kill.
+
+[Service]
+Type=exec
+UMask=0077
+Environment=HOME=/home/v
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/home/v/llama.cpp/build-cuda134-sm120a/bin/llama-server -m /home/v/models/Qwen3.6-35B-A3B-Q5_K_M.gguf --host 127.0.0.1 --port 8081 --parallel 1 -ngl 99 -ncmoe 24 -c 98304 -b 2048 -ub 512 -fa on -ctk q8_0 -ctv q8_0 --jinja
+Restart=no
+TimeoutStopSec=120
+SyslogIdentifier=llm-wiki-qwen

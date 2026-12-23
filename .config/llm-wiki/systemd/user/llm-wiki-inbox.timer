@@ -1,0 +1,15 @@
+[Unit]
+Description=LLM Wiki — таймер ежедневного разбора входящих, 02:00 MSK
+
+[Timer]
+# Расписание Europe/Moscow задано явно, независимо от системного пояса.
+OnCalendar=*-*-* 02:00:00 Europe/Moscow
+# Пропущенное при выключенном компьютере расписание выполняется после включения.
+# Повторный запуск во время активной службы systemd не начинает; общая
+# fcntl/flock-блокировка (F29) исключает одновременность с backup/mirror.
+Persistent=true
+AccuracySec=1min
+Unit=llm-wiki-inbox.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,121 @@
+erDiagram
+    %% Notcrawl v0.7.0, schemaVersion=4 (meta.schema_version — версия ФОРМАТА Notcrawl,
+    %% не путать с внутренним PRAGMA schema_version самой SQLite).
+    %% Фактически объявленных FOREIGN KEY в DDL НЕТ: связи ниже — логические,
+    %% контролируемые кодом; отсутствие связанного объекта допустимо в БД.
+    %% Внутренние служебные объекты SQLite (page_fts_data/_idx/_docsize/_config,
+    %% comment_fts_*, sqlite_sequence) здесь не показаны.
+    %%
+    %% ЭКСПОРТ (share.go exportTables + publish.go): spaces, users, teams, pages,
+    %% blocks, collections, comments, raw_records, sync_state — 9 таблиц,
+    %% плюс record_sources отдельно. ВНЕ экспорта: meta, record_revisions, FTS5.
+    %% ИСТОРИЯ РЕДАКЦИЙ (revisions.go revisionTables): 9 таблиц (все экспортируемые,
+    %% кроме sync_state) + record_sources; заполняется ТОЛЬКО при импорте share.
+    %% ВНЕ истории: meta, record_revisions (сам журнал), sync_state, FTS5.
+    %% FTS5 (page_fts, comment_fts) в экспорт не входит — перестраивается
+    %% RebuildFTS ПОСЛЕ фиксации транзакции импорта (вне её, не атомарно).
+    meta {
+        text key PK
+        text value
+    }
+    spaces {
+        text id PK
+        text name
+        text source
+    }
+    users {
+        text id PK
+        text name
+        text email
+        text source
+    }
+    teams {
+        text id PK
+        text space_id
+        text parent_id
+        text name
+    }
+    pages {
+        text id PK
+        text space_id "логично связано со spaces (необязательно)"
+        text parent_id "иерархия: pages | collections | blocks"
+        text collection_id "строки базы → collections"
+        text title
+        int alive "0 = удалён/в корзине"
+        text raw_json "полный объект Notion API"
+    }
+    blocks {
+        text id PK
+        text page_id "→ pages (логично)"
+        text parent_id "дерево блоков | страница"
+        text type
+        int display_order "порядок среди соседей"
+        int alive
+        text raw_json
+    }
+    collections {
+        text id PK
+        text name
+        text schema_json "схема свойств базы Notion"
+    }
+    comments {
+        text id PK
+        text page_id "→ pages"
+        text text
+        int alive
+        text raw_json
+    }
+    raw_records {
+        text source PK "составной PK: source + record_table + record_id"
+        text record_table PK
+        text record_id PK
+        text raw_json
+    }
+    record_sources {
+        text record_table PK "составной PK: record_table + record_id + source"
+        text record_id PK
+        text source PK
+        int alive
+        text payload_json "fallback-копия; пуста при единственном api-источнике"
+        int deleted_at
+        text deletion_reason
+    }
+    record_revisions {
+        int id PK "autoincrement"
+        text record_table
+        text record_key
+        text payload_json "сохранённая прежняя строка"
+        text event_source "только share-import"
+    }
+    sync_state {
+        text source PK "составной PK: source + entity_type + entity_id"
+        text entity_type PK
+        text entity_id PK
+        text cursor "маркеры rev:<время>"
+    }
+    page_fts {
+        text page_id "FTS5 (виртуальная), без tokenize → unicode61"
+        text title
+        text body "только живые страницы"
+    }
+    comment_fts {
+        text comment_id "FTS5 (виртуальная)"
+        text page_id
+        text body "только живые комментарии"
+    }
+
+    spaces |o--o{ pages : "space_id — опционально: строка без пространства допустима"
+    pages ||--o{ pages : "parent_id: 0..N дочерних; у КОРНЯ parent — workspace/блок, НЕ pages (строка не обязательна)"
+    collections ||--o{ pages : "collection_id: 0..N строк базы; обычные страницы без collections"
+    collections ||--o{ collections : "parent_id: опциональный предок"
+    pages ||--o{ blocks : "page_id: 0..N блоков; блок без страницы в каноне допустим"
+    blocks ||--o{ blocks : "parent_id: 0..N вложенных"
+    pages ||--o{ comments : "page_id: 0..N комментариев"
+    teams ||--o{ teams : "parent_id: опциональный предок"
+    record_sources }o--o| pages : "полиморфная цель (record_table, record_id): ровно ОДНА из трёх — альтернатива, если record_table='page'"
+    record_sources }o--o| blocks : "та же цель: альтернатива, если record_table='block'"
+    record_sources }o--o| comments : "та же цель: альтернатива, если record_table='comment'"
+    record_sources ||--o{ record_revisions : "журнал share-import: 0..N ревизий на запись (только при импорте)"
+    sync_state }o--o| pages : "страницевые маркеры (0..N); запись workspace — БЕЗ родителя-страницы"
+    pages ||--o| page_fts : "индексная проекция 0..1 на живую страницу (alive=1)"
+    comments ||--o| comment_fts : "индексная проекция 0..1 на живой комментарий"

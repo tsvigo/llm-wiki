@@ -1,0 +1,20 @@
+[Unit]
+Description=LLM Wiki — локальное уведомление об ошибке (%i)
+# Шаблон: вызывается через OnFailure= из служб LLM Wiki.
+# Только локальные средства Ubuntu/KDE: журнал, wall, notify-send.
+# Без секретов и без содержимого Wiki: только имя неудавшейся службы.
+
+[Service]
+Type=oneshot
+UMask=0077
+# Сессия KDE: без DBUS/DISPLAY notify-send из юнита не доставляет уведомление
+# (исправлено в задании №11.3–11.5). При отсутствии графической сеанса
+# notify-send молча не выполняется (префикс -), достоверный путь — журнал.
+Environment=DISPLAY=:0
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+ExecStart=/usr/bin/logger -t llm-wiki -p user.err -- "LLM Wiki: аварийное завершение %i — подробности: journalctl --user-unit %i"
+ExecStart=/usr/bin/wall "LLM Wiki: ошибка %i — подробности: journalctl --user-unit %i"
+# notify-send может быть недоступен без сессии графического пользователя —
+# отказ не должен маскировать основную ошибку.
+ExecStart=-/usr/bin/notify-send -u critical "LLM Wiki" "Ошибка %i — см. журнал"

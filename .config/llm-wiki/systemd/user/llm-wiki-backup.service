@@ -1,0 +1,16 @@
+[Unit]
+Description=LLM Wiki — ежедневное резервирование pagesafe (01:30 MSK)
+# Автоматизация LLM Wiki (задание №11.1–11.2). Установка — только по
+# отдельному разрешению владельца (§11).
+# Локальное уведомление об ошибке: журнал + wall (+ notify-send best effort).
+OnFailure=llm-wiki-notify@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+# Токен берётся из файла окружения; значение в журнал не попадает.
+EnvironmentFile=/home/v/.config/llm-wiki/pagesafe.env
+Environment=NOTCRAWL_NO_UPDATE_CHECK=1
+ExecStart="/home/v/Documents/ChatGPT/LLM Wiki/.config/llm-wiki/bin/llm-wiki-backup.sh"
+# Ограничение длительности: ночных зависаний быть не должно.
+TimeoutStartSec=45min

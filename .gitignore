@@ -26,3 +26,58 @@ telegram/state/
 # Изолированная установка pagesafe и временные данные установки
 /.tools/pagesafe/
 /.tmp/pagesafe/
+
+# Изолированная установка Notcrawl, испытательные материалы и SQLite (№10.1.5)
+/.tools/notcrawl/
+/.tmp/notcrawl/
+/.data/
+
+# Постоянный защищённый каталог проекта: конфигурация и файлы автоматизации (№11.1–11.2)
+# F147 (№12.5.3): по умолчанию ВСЁ вне Git; разрешаются ТОЛЬКО конкретные
+# утверждённые файлы — каталоги bin/prompts/systemd/writer целиком не
+# разрешаются; исходники тестов и искусственные данные — отдельно ниже.
+/.config/*
+!/.config/llm-wiki/
+# Разрешённые исходники (конкретные файлы):
+!/.config/llm-wiki/bin/llm-wiki-writer.py
+!/.config/llm-wiki/bin/llm-wiki-control.py
+!/.config/llm-wiki/bin/llm-wiki-backup.sh
+!/.config/llm-wiki/bin/llm-wiki-mirror.sh
+!/.config/llm-wiki/prompts/inbox.prompt.md
+!/.config/llm-wiki/prompts/audit.prompt.md
+!/.config/llm-wiki/prompts/plan.prompt.md
+!/.config/llm-wiki/systemd/user/llm-wiki-inbox.service
+!/.config/llm-wiki/systemd/user/llm-wiki-inbox.timer
+!/.config/llm-wiki/systemd/user/llm-wiki-audit.service
+!/.config/llm-wiki/systemd/user/llm-wiki-audit.timer
+!/.config/llm-wiki/systemd/user/llm-wiki-backup.service
+!/.config/llm-wiki/systemd/user/llm-wiki-backup.timer
+!/.config/llm-wiki/systemd/user/llm-wiki-mirror.service
+!/.config/llm-wiki/systemd/user/llm-wiki-mirror.timer
+!/.config/llm-wiki/systemd/user/llm-wiki-notify@.service
+!/.config/llm-wiki/systemd/user/llm-wiki-qwen.service
+!/.config/llm-wiki/opencode-local.json
+!/.config/llm-wiki/writer/test-cases.json
+!/.config/llm-wiki/writer/area-work.example.json
+!/.config/llm-wiki/writer/area-test.example.json
+# Исходники автоматических проверок и искусственные данные (№12.5.3):
+!/.config/llm-wiki/writer/tests/
+# Обязательно исключено (F130/F147):
+/.config/llm-wiki/writer/*
+!/.config/llm-wiki/writer/test-cases.json
+!/.config/llm-wiki/writer/area-work.example.json
+!/.config/llm-wiki/writer/area-test.example.json
+!/.config/llm-wiki/writer/tests/
+/.config/llm-wiki/*.lock
+/.config/llm-wiki/*.log
+/.config/llm-wiki/backup-11_6_3/
+# Рабочие конфигурации областей, apply.enabled, журналы, планы, SQLite:
+/.config/llm-wiki/writer/apply.enabled
+/.config/llm-wiki/writer/area-work.json
+/.config/llm-wiki/writer/area-test.json
+/.config/llm-wiki/writer/data/
+/.config/llm-wiki/writer/plans/
+/.config/llm-wiki/proposals/
+
+# Временные файлы и планы заданий (№12.5, §14)
+/.tmp/

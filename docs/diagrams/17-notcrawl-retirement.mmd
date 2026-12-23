@@ -1,0 +1,38 @@
+flowchart TD
+    IN["Вход: результаты синхронизации"] --> D1{"Страница присутствует<br/>в полном discovery?"}
+
+    D1 -->|"да, живая"| U["UpsertPage/Block — обновление в СОБСТВЕННЫХ транзакциях<br/>⚠ предыдущая редакция перезаписывается (истории нет)"]
+
+    D1 -->|"да, in_trash/archived"| T["retirePage — СВОЯ транзакция (api.go:404-420):<br/>ClearSyncState + UpsertPage(alive=0, raw_json = состояние корзины)<br/>+ RetireSourcePageBlocks + RetireSourcePageComments"]
+
+    D1 -->|"НЕ видна"| M{"complete? (непустой обход,<br/>нет partialBlocks/pendingWalks/incomplete)"}
+
+    M -->|"false: обход пустой"| W1["⚠ 'Existing local mirror still has N pages' —<br/>RetireSourcePagesNotSeen НЕ вызывается.<br/>НО это НЕ значит «ничего не происходит»:<br/>upsert-обновления уже записанных страниц сохраняются;<br/>отметки времени обновляются; retire отдельных<br/>страниц в Корзине (retirePage) идёт НЕЗАВИСИМО<br/>от complete; перезапись upsert теряет прежнюю редакцию"]
+    M -->|"false: обход частичный"| W2["⚠ 'Keeping existing API pages' —<br/>массовый retirement не увиденных НЕ выполняется;<br/>НО обновления/retire отдельных объектов и служебные<br/>отметки сохраняются; частично записанные транзакции<br/>предыдущих фаз остаются (F63)"]
+
+    M -->|"true"| R["RetireSourcePagesNotSeen (в одной транзакции с SetSyncState(workspace)):<br/>reason=complete-authoritative-enumeration"]
+    M -.->|"⚠ Ф69: обход полный, но СОСТАВ усечён:<br/>интеграция потеряла доступ к части страниц —<br/>search вернул только доступные → complete=true →<br/>страницы без доступа попадают в retire"| R
+    R -.-> V["⚠ защита от ложного удаления — ТОЛЬКО внешняя:<br/>сверка списка ID с контрольным перечнем ДО признания<br/>зеркала проверенным (F32/D23); сам notcrawl<br/>не отличает «удалена» от «недоступна интеграции»"]
+
+    subgraph RET["Что происходит при retire (record_sources + канон)"]
+        direction TB
+        RA["record_sources: alive=0, deleted_at, deletion_source, deletion_reason,<br/>payload_json=NULL (fallback; при единственном api-источнике он и так пуст —<br/>данные живут в каноне)"]
+        RB["канон pages/blocks/comments: ТОЛЬКО alive=0<br/>строки, text, properties_json, raw_json СОХРАНЯЮТСЯ<br/>(refreshRecordAlive: UPDATE … SET alive = exists(…))"]
+        RC["FTS: запись из page_fts/comment_fts УДАЛЯЕТСЯ<br/>→ объект исключён из обычного поиска"]
+        RD["sync_state(page_blocks, page_comments) — удаляется<br/>raw_records, record_revisions, collections — НЕ трогаются"]
+        RA --> RB --> RC --> RD
+    end
+    R --> RET
+    T --> RET
+
+    RET --> Q1{"Восстановление видимости<br/>(страница появилась снова)?"}
+    Q1 -->|"да"| Q2["Upsert живого источника: promoteFallbackRecord/<br/>запись канона → alive=1, FTS пересобирается<br/>⚠ предыдущая редакция НЕ возвращается,<br/>если была перезаписана до удаления"]
+    Q1 -->|"нет"| Q3["доступна прямым SQL: SELECT … WHERE alive=0<br/>⚠ автоочистки в коде не обнаружено;<br/>вытеснить может только update/subscribe --restore (F66)"]
+
+    subgraph ERR["Ошибки и прерывания — ОТДЕЛЬНЫЕ исходы (не равнозначны сохранности)"]
+        direction TB
+        E1["429/5xx/сеть: ≤4 ретраев, затем падение —<br/>⚠ УЖЕ записанные транзакции предыдущих страниц сохранены;<br/>локальная база частично обновлена (F63)"]
+        E2["401/403/404: падение без новых транзакций этой фазы<br/>⚠ 404 отдельной страницы ≠ доказательство удаления"]
+        E3["прерывание на блоках: partial walk, маркер не поставлен,<br/>блоки прошлых пачек остаются, complete=false"]
+    end
+    ERR --> SAFE["Что ГАРАНТИРОВАНО и что НЕТ (границы точны):<br/>🟢 при !complete — НЕ вызывается ТОЛЬКО массовый<br/>RetireSourcePagesNotSeen; НО upsert-обновления, служебные<br/>отметки и retire отдельных tombstone-страниц выполняются;<br/>🟢 целостность файла SQLite (WAL, транзакции);<br/>🔴 прежняя редакция перезаписанного upsert теряется;<br/>🔴 полнота обработки каждой страницы после сбоя НЕ гарантируется;<br/>🔴 соответствие базы текущему Notion — только после<br/>успешного полного прогона + сверки с перечнем;<br/>снимок ДО обновления — способ сохранить проверенное состояние"]

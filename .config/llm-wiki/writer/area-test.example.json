@@ -1,0 +1,21 @@
+{
+ "area": "test",
+ "root_page": "<ID страницы LLM Wiki Test>",
+ "sections": {
+  "sources": "<ID раздела Источников испытательной области>",
+  "inbox": "<ID раздела Входящих испытательной области>",
+  "journal": "<ID раздела Журнал испытательной области>"
+ },
+ "allowed_extra_sections": [],
+ "protected_pages": [
+  "<ID тестового корня>",
+  "<ID страницы правил испытательной области>"
+ ],
+ "journal_db": ".config/llm-wiki/writer/data/test/operations.db",
+ "plans_dir": ".config/llm-wiki/writer/plans/test",
+ "token_file": "/home/v/.config/llm-wiki/writer-test.env",
+ "integration_id": "<ID бота интеграции LLM Wiki Writer Test>",
+ "mirror_allowed": false,
+ "no_overlap_confirmed": false,
+ "automation_mode": "semi-auto"
+}

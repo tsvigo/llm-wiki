@@ -1,0 +1,30 @@
+[Unit]
+Description=LLM Wiki — ежедневный разбор входящих Notion (02:00 MSK)
+# Автоматизация LLM Wiki (задание №12.1). Подготовлено без установки и
+# включения. Установка и запуск — только по отдельному разрешению (§11).
+# Локальное уведомление об ошибке: журнал + wall (+ notify-send best effort).
+OnFailure=llm-wiki-notify@%n.service
+
+[Service]
+Type=oneshot
+UMask=0077
+Environment=HOME=/home/v
+Environment=PATH=/home/v/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin
+# Контролируемый уровень журнала: содержимое ответа модели в journald не пишется.
+Environment=OPENCODE_LOG_LEVEL=WARN
+# Локальный backend (задание №12.3): llama-server на 127.0.0.1:8081,
+# автопереход на облачную модель запрещён; при недоступности локальной модели
+# контроллер возвращает код 5 без обращения к облачным LLM.
+Environment=LLM_WIKI_BACKEND=local
+WorkingDirectory=/home/v/Documents/ChatGPT/LLM Wiki
+# Контроллер F100: общая fcntl-блокировка с резервированием и зеркалом
+# (F29), ожидание до 600 с и код 75 при занятости (OnFailure), preflight
+# SQLite Notcrawl только для чтения, проверка бесплатной модели и политик,
+# запуск проектного read-only агента и разбор JSON-событий oc2.
+ExecStart=/usr/bin/python3 -B "/home/v/Documents/ChatGPT/LLM Wiki/.config/llm-wiki/bin/llm-wiki-control.py" --mode inbox
+# В journald пишется только безопасная итоговая JSON-строка контроллера;
+# текст ответа модели и данные Wiki не выводятся.
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=llm-wiki-inbox
+TimeoutStartSec=60min

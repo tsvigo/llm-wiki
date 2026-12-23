@@ -1,0 +1,16 @@
+[Unit]
+Description=LLM Wiki — таймер обновления зеркала, ежедневно 01:45 MSK
+
+[Timer]
+# Расписание Europe/Moscow (системный пояс: Europe/Moscow — локальное время).
+OnCalendar=*-*-* 01:45:00
+# Пропущенное расписание выполняется после включения; одновременность с
+# резервированием исключается общей flock-блокировкой (F29): если операция
+# 01:30 ещё идёт, второй запуск ждёт не дольше LLM_WIKI_LOCK_WAIT (600 с)
+# и завершается уведомлением, а не бесконечным ожиданием.
+Persistent=true
+AccuracySec=1min
+Unit=llm-wiki-mirror.service
+
+[Install]
+WantedBy=timers.target

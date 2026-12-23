@@ -17,7 +17,7 @@ flowchart TB
 
   subgraph NEW["УТВЕРЖДЕНО, НЕ РЕАЛИЗОВАНО"]
     TIMER["systemd timer 01:30 Europe/Moscow<br/>системный, от пользователя v<br/>подэтапы №11.1–№11.6"]:::pending
-    CHECK["ExecStartPre: диск подключён,<br/>UUID 20ef338f-… совпадает,<br/>место ≥ 1 ГиБ"]:::pending
+    CHECK["ExecStartPre: диск подключён,<br/>UUID 20ef338f-… совпадает,<br/>свободно ≥ 50 ГиБ (F ≥ 50 + P)"]:::pending
     PAGESAFE["pagesafe 0.1.1, коммит b1119342<br/>клон GitHub + npm ci"]:::pending
     INTEG["Интеграция Notion<br/>только чтение"]:::pending
     A2["Замена задачи 02:00<br/>механизм не выбран"]:::pending
